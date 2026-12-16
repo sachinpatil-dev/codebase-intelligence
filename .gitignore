@@ -1,23 +1,40 @@
+
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
 
+# Java / Maven
 target/
 *.class
 *.jar
 
+# Node.js
 node_modules/
 dist/
 build/
 
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 venv/
+.pytest_cache/
+.coverage
+htmlcov/
 
+# IDE
 .idea/
 .vscode/
 
+# Logs and operating system
 *.log
 .DS_Store
 Thumbs.db
+
+# Local repositories and generated workspace data
+workspace/
+
+# Backup files
+*.bak
+*.backup

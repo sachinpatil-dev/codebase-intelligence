@@ -300,6 +300,57 @@ class GitImpactServiceTest {
         assertTrue(response.affectedTestFiles().get(0).isTestFile());
     }
 
+    @Test
+    void shouldRecognizeAdditionalTestFileNamingConventions()
+            throws IOException {
+
+        List<String> testPaths = List.of(
+                "src/main/python/test_parser.py",
+                "src/main/python/parser_test.py",
+                "src/main/go/parser_test.go",
+                "src/main/typescript/user_test.ts",
+                "src/main/typescript/view_test.tsx",
+                "src/main/rust/parser_test.rs",
+                "src/main/ruby/account_spec.rb",
+                "src/main/csharp/AccountTests.cs",
+                "src/main/php/UserTest.php",
+                "src/main/cpp/test_parser.cpp",
+                "src/main/cpp/parser_test.cc",
+                "src/main/cpp/parser_test.cxx",
+                "src/main/javascript/service.test.js",
+                "src/main/typescript/service.spec.ts"
+        );
+
+        List<DependencyNode> nodes = new java.util.ArrayList<>();
+        List<DependencyEdge> edges = new java.util.ArrayList<>();
+
+        nodes.add(node(CORE));
+
+        for (String testPath : testPaths) {
+            nodes.add(node(testPath));
+            edges.add(edge(testPath, CORE));
+        }
+
+        GitImpactResponse response = analyze(
+                List.of(change("MODIFY", CORE, CORE)),
+                graph(nodes, edges)
+        );
+
+        assertEquals(
+                testPaths.size(),
+                response.totalAffectedTestFiles()
+        );
+
+        for (String testPath : testPaths) {
+            assertTrue(
+                    response.affectedTestFiles().stream()
+                            .anyMatch(file ->
+                                    file.getFilePath().equals(testPath)
+                                            && file.isTestFile()),
+                    "Expected test file to be detected: " + testPath
+            );
+        }
+    }
     private GitImpactResponse analyze(
             List<GitFileChange> changes,
             DependencyGraphResponse dependencyGraph) throws IOException {

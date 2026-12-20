@@ -349,6 +349,10 @@ public class GitImpactService {
 
     private boolean isTestFile(String filePath) {
 
+        if (filePath == null || filePath.isBlank()) {
+            return false;
+        }
+
         String normalized = filePath
                 .replace('\\', '/')
                 .toLowerCase(Locale.ROOT);
@@ -367,13 +371,26 @@ public class GitImpactService {
 
         return fileName.contains(".test.")
                 || fileName.contains(".spec.")
+                || fileName.startsWith("test_")
+                || fileName.startsWith("test-")
+                || fileName.startsWith("spec_")
+                || fileName.startsWith("spec-")
                 || fileName.endsWith("test.java")
                 || fileName.endsWith("tests.java")
                 || fileName.endsWith("test.py")
                 || fileName.endsWith("_test.py")
                 || fileName.endsWith("_test.go")
                 || fileName.endsWith("_test.ts")
-                || fileName.endsWith("_test.tsx");
+                || fileName.endsWith("_test.tsx")
+                || fileName.endsWith("_test.rs")
+                || fileName.endsWith("_spec.rb")
+                || fileName.endsWith("tests.cs")
+                || fileName.endsWith("test.cs")
+                || fileName.endsWith("test.php")
+                || fileName.endsWith("tests.php")
+                || fileName.endsWith("_test.cpp")
+                || fileName.endsWith("_test.cc")
+                || fileName.endsWith("_test.cxx");
     }
 
     private String normalizePath(String path) {

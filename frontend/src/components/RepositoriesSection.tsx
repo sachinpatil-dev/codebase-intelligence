@@ -1,4 +1,4 @@
-﻿
+
 import { useCallback, useEffect, useState } from 'react'
 import {
   Activity,
@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FileCode2,
   GitBranch,
+  GitCompareArrows,
   Plus,
   RefreshCw,
   Search,
@@ -36,6 +37,7 @@ import type {
 import DependencyGraphSection from './DependencyGraphSection'
 import ChangeImpactSection from './ChangeImpactSection'
 import SourceStructureSection from './SourceStructureSection'
+import GitIntelligenceSection from './GitIntelligenceSection'
 interface RepositoriesSectionProps {
   projectId: string
 }
@@ -54,6 +56,9 @@ export default function RepositoriesSection({
   const [analysis, setAnalysis] = useState<RepositoryAnalysis | null>(null)
 
   const [selectedGraphRepositoryId, setSelectedGraphRepositoryId] =
+    useState<string | null>(null)
+
+  const [selectedGitRepositoryId, setSelectedGitRepositoryId] =
     useState<string | null>(null)
 
   const [selectedFile, setSelectedFile] =
@@ -465,7 +470,7 @@ export default function RepositoriesSection({
                   <p className="mt-2 text-xs text-slate-500">
                     Branch: {repository.defaultBranch}
                     {repository.primaryLanguage
-                      ? ` · ${repository.primaryLanguage}`
+                      ? ` Â· ${repository.primaryLanguage}`
                       : ''}
                   </p>
                 </div>
@@ -506,6 +511,23 @@ export default function RepositoriesSection({
                     </button>
                   )}
 
+                  {['CLONED', 'ANALYZED'].includes(
+                    repository.status.toUpperCase(),
+                  ) && (
+                    <button
+                      onClick={() => {
+                        setSelectedGitRepositoryId((current) =>
+                          current === repository.id ? null : repository.id,
+                        )
+                      }}
+                      className="flex items-center gap-1.5 rounded-lg border border-cyan-500/20 px-3 py-2 text-xs text-cyan-300 transition hover:bg-cyan-500/10"
+                    >
+                      <GitCompareArrows size={13} />
+                      {selectedGitRepositoryId === repository.id
+                        ? 'Hide Git Intelligence'
+                        : 'Git Intelligence'}
+                    </button>
+                  )}
                   <button
                     onClick={() => void handleDelete(repository)}
                     disabled={actionId !== ''}
@@ -521,6 +543,16 @@ export default function RepositoriesSection({
         </div>
       )}
 
+      {selectedGitRepositoryId && (
+        <GitIntelligenceSection
+          repositoryId={selectedGitRepositoryId}
+          repositoryName={
+            repositories.find(
+              (repository) => repository.id === selectedGitRepositoryId,
+            )?.name ?? 'Repository'
+          }
+        />
+      )}
       {selectedGraphRepositoryId && (
   <DependencyGraphSection
     repositoryId={selectedGraphRepositoryId}
@@ -758,7 +790,7 @@ export default function RepositoriesSection({
                     </h4>
                     {selectedFile && (
                       <p className="truncate text-[10px] text-slate-500">
-                        {selectedFile.filePath} · {selectedFile.language.toUpperCase()} · {formatFileSize(selectedFile.sizeInBytes)}
+                        {selectedFile.filePath} Â· {selectedFile.language.toUpperCase()} Â· {formatFileSize(selectedFile.sizeInBytes)}
                       </p>
                     )}
                   </div>

@@ -37,7 +37,7 @@ public class RepositoryAnalysisService {
         this.parserWorkerClient = parserWorkerClient;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public RepositoryAnalysisResponse analyzeRepository(String repositoryId)
             throws IOException {
 
@@ -170,6 +170,10 @@ public class RepositoryAnalysisService {
                 );
 
         response.setParserAnalysis(parserAnalysis);
+
+        // Mark the repository as analyzed only after analysis succeeds.
+        repository.setStatus(RepositoryStatus.ANALYZED);
+        repositoryRepository.save(repository);
 
         return response;
     }

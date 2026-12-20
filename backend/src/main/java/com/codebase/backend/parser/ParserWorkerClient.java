@@ -1,5 +1,8 @@
 
 package com.codebase.backend.parser;
+import com.codebase.backend.parser.ParserWorkerClient;
+import com.codebase.backend.repository.entity.Repository;
+import com.codebase.backend.repository.entity.RepositoryStatus;
 
 import com.codebase.backend.parser.dto.RepositoryParseRequest;
 import com.codebase.backend.parser.dto.RepositoryParseResponse;

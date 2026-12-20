@@ -17,6 +17,16 @@ export default defineConfig(({ mode }) => {
   const authorization =
     'Basic ' + Buffer.from(`${username}:${password}`).toString('base64')
 
+  const addBackendAuth = (proxy: {
+    on: (event: string, handler: (proxyReq: {
+      setHeader: (name: string, value: string) => void
+    }) => void) => void
+  }) => {
+    proxy.on('proxyReq', (proxyReq) => {
+      proxyReq.setHeader('Authorization', authorization)
+    })
+  }
+
   return {
     plugins: [
       react(),
@@ -28,11 +38,17 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: 'http://localhost:8081',
           changeOrigin: true,
-          configure: (proxy) => {
-            proxy.on('proxyReq', (proxyReq) => {
-              proxyReq.setHeader('Authorization', authorization)
-            })
-          },
+          configure: addBackendAuth,
+        },
+        '/actuator': {
+          target: 'http://localhost:8081',
+          changeOrigin: true,
+          configure: addBackendAuth,
+        },
+        '/parser-api': {
+          target: 'http://127.0.0.1:8001',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/parser-api/, ''),
         },
       },
     },

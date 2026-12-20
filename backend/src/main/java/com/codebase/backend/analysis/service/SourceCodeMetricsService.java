@@ -21,7 +21,6 @@ public class SourceCodeMetricsService {
         long blankLines = 0;
 
         boolean insideBlockComment = false;
-        String blockEnd = "*/";
 
         for (String line : lines) {
 
@@ -44,9 +43,9 @@ public class SourceCodeMetricsService {
                 if (insideBlockComment) {
                     hasComment = true;
 
-                    if (line.startsWith(blockEnd, i)) {
+                    if (line.startsWith("*/", i)) {
                         insideBlockComment = false;
-                        i += blockEnd.length() - 1;
+                        i++;
                     }
 
                     continue;
@@ -75,18 +74,19 @@ public class SourceCodeMetricsService {
                 if (current == '/' && next == '*'
                         && supportsBlockComments(language)) {
                     insideBlockComment = true;
-                    blockEnd = "*/";
                     hasComment = true;
                     i++;
                     continue;
                 }
 
-                if (isLineComment(line, i, current, next, language)) {
+                if (isLineComment(current, next, language)) {
                     hasComment = true;
                     break;
                 }
 
-                hasCode = true;
+                if (!Character.isWhitespace(current)) {
+                    hasCode = true;
+                }
             }
 
             if (hasCode) {
@@ -99,10 +99,7 @@ public class SourceCodeMetricsService {
         }
 
         return new LineMetrics(
-                totalLines,
-                codeLines,
-                commentLines,
-                blankLines
+                totalLines, codeLines, commentLines, blankLines
         );
     }
 
@@ -111,11 +108,7 @@ public class SourceCodeMetricsService {
     }
 
     private boolean isLineComment(
-            String line,
-            int index,
-            char current,
-            char next,
-            String language) {
+            char current, char next, String language) {
 
         if (HASH_COMMENT_LANGUAGES.contains(language)) {
             return current == '#';
@@ -125,11 +118,7 @@ public class SourceCodeMetricsService {
             return true;
         }
 
-        if (language.equals("PHP") && current == '#') {
-            return true;
-        }
-
-        return false;
+        return "PHP".equals(language) && current == '#';
     }
 
     public static class LineMetrics {

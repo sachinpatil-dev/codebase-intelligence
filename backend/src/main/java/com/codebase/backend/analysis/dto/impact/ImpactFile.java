@@ -8,6 +8,7 @@ public class ImpactFile {
     private String language;
     private int impactDepth;
     private String impactType;
+    private boolean testFile;
 
     public ImpactFile() {
     }
@@ -64,5 +65,13 @@ public class ImpactFile {
 
     public void setImpactType(String impactType) {
         this.impactType = impactType;
+    }
+
+    public boolean isTestFile() {
+        return testFile;
+    }
+
+    public void setTestFile(boolean testFile) {
+        this.testFile = testFile;
     }
 }

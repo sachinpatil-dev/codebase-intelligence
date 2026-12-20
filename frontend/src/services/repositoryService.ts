@@ -23,6 +23,7 @@ export interface ImpactFile {
   language: string
   impactDepth: number
   impactType: 'DIRECT' | 'TRANSITIVE'
+  testFile: boolean
 }
 
 export interface ChangeImpactResponse {
@@ -34,7 +35,12 @@ export interface ChangeImpactResponse {
   totalDirectDependencies: number
   totalTransitiveDependencies: number
   maximumImpactDepth: number
+  riskScore: number
+  riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+  totalAffectedTestFiles: number
   affectedFiles: ImpactFile[]
+  affectedTestFiles: ImpactFile[]
+  recommendedActions: string[]
 }
 
 async function getErrorMessage(

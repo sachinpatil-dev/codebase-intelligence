@@ -118,10 +118,31 @@ export default function ProjectDetailsPage() {
     return new Date(date).toLocaleString()
   }
 
+  const intelligenceModules = [
+    {
+      title: 'Repository Analysis',
+      description: 'Discover source files and analyze code metrics.',
+      icon: Activity,
+    },
+    {
+      title: 'Source Structure',
+      description: 'Explore classes, methods and code symbols.',
+      icon: Braces,
+    },
+    {
+      title: 'Dependency Mapping',
+      description: 'Understand relationships across your codebase.',
+      icon: GitBranch,
+    },
+    {
+      title: 'Change Impact',
+      description: 'Identify potentially affected code components.',
+      icon: Sparkles,
+    },
+  ]
+
   return (
     <div className="space-y-7">
-
-      {/* Back navigation */}
       <button
         onClick={() => navigate('/projects')}
         className="flex items-center gap-2 text-sm text-slate-400 transition hover:text-cyan-400"
@@ -130,10 +151,8 @@ export default function ProjectDetailsPage() {
         Back to Projects
       </button>
 
-      {/* Project heading */}
       <section className="rounded-xl border border-white/[0.07] bg-[#101827] p-6 md:p-8">
         <div className="flex flex-col justify-between gap-5 md:flex-row md:items-start">
-
           <div className="flex min-w-0 items-start gap-4">
             <div className="rounded-xl bg-cyan-400/10 p-4 text-cyan-400">
               <FolderGit2 size={28} />
@@ -144,7 +163,6 @@ export default function ProjectDetailsPage() {
                 <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-400">
                   Registered
                 </span>
-
                 <span className="text-xs text-slate-500">
                   Project workspace
                 </span>
@@ -187,14 +205,12 @@ export default function ProjectDetailsPage() {
         </div>
       </section>
 
-      {/* Project information */}
       <section>
         <h2 className="mb-4 text-base font-semibold text-white">
           Project Information
         </h2>
 
         <div className="grid gap-4 md:grid-cols-2">
-
           <div className="rounded-xl border border-white/[0.07] bg-[#101827] p-5">
             <div className="flex items-center gap-2 text-sm text-slate-400">
               <FolderGit2 size={17} className="text-cyan-400" />
@@ -255,7 +271,6 @@ export default function ProjectDetailsPage() {
               <CalendarDays size={17} className="text-cyan-400" />
               Created At
             </div>
-
             <p className="mt-4 text-sm text-white">
               {formatDate(project.createdAt)}
             </p>
@@ -266,7 +281,6 @@ export default function ProjectDetailsPage() {
               <Clock3 size={17} className="text-cyan-400" />
               Last Updated
             </div>
-
             <p className="mt-4 text-sm text-white">
               {formatDate(project.updatedAt)}
             </p>
@@ -274,43 +288,21 @@ export default function ProjectDetailsPage() {
         </div>
       </section>
 
+      {/* Automatically opens the repository selected from dashboard insights */}
       <RepositoriesSection projectId={project.id} />
 
-      {/* Intelligence modules */}
       <section>
         <div className="mb-4">
           <h2 className="text-base font-semibold text-white">
             Code Intelligence
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            Analysis capabilities for this project.
+            Analysis capabilities available in this platform.
           </p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
-          {[
-            {
-              title: 'Repository Analysis',
-              description: 'Discover source files and analyze code metrics.',
-              icon: Activity,
-            },
-            {
-              title: 'Source Structure',
-              description: 'Explore classes, methods and code symbols.',
-              icon: Braces,
-            },
-            {
-              title: 'Dependency Mapping',
-              description: 'Understand relationships across your codebase.',
-              icon: GitBranch,
-            },
-            {
-              title: 'Change Impact',
-              description: 'Identify potentially affected code components.',
-              icon: Sparkles,
-            },
-          ].map((item) => {
+          {intelligenceModules.map((item) => {
             const Icon = item.icon
 
             return (
@@ -330,15 +322,14 @@ export default function ProjectDetailsPage() {
                   {item.description}
                 </p>
 
-                <span className="mt-4 inline-block rounded-full border border-amber-500/20 bg-amber-500/[0.06] px-2.5 py-1 text-[10px] text-amber-400">
-                  Integration pending
+                <span className="mt-4 inline-block rounded-full border border-emerald-500/20 bg-emerald-500/[0.06] px-2.5 py-1 text-[10px] text-emerald-400">
+                  Implemented
                 </span>
               </div>
             )
           })}
         </div>
       </section>
-
     </div>
   )
 }

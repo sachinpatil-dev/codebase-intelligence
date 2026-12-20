@@ -48,8 +48,7 @@ public class ChangeImpactService {
             nodeMap.put(normalizePath(node.getFilePath()), node);
         }
 
-        DependencyNode changedNode =
-                nodeMap.get(normalizedChangedPath);
+        DependencyNode changedNode = nodeMap.get(normalizedChangedPath);
 
         if (changedNode == null) {
             throw new IllegalArgumentException(
@@ -57,11 +56,9 @@ public class ChangeImpactService {
                             + changedFilePath);
         }
 
-        Map<String, List<DependencyEdge>> reverseGraph =
-                new HashMap<>();
+        Map<String, List<DependencyEdge>> reverseGraph = new HashMap<>();
 
         for (DependencyEdge edge : graph.getEdges()) {
-
             reverseGraph
                     .computeIfAbsent(
                             normalizePath(edge.getTarget()),
@@ -69,9 +66,7 @@ public class ChangeImpactService {
                     .add(edge);
         }
 
-        Map<String, Integer> impactDepthMap =
-                new LinkedHashMap<>();
-
+        Map<String, Integer> impactDepthMap = new LinkedHashMap<>();
         ArrayDeque<String> queue = new ArrayDeque<>();
 
         queue.add(normalizedChangedPath);
@@ -82,19 +77,14 @@ public class ChangeImpactService {
         while (!queue.isEmpty()) {
 
             String currentPath = queue.poll();
-
-            int currentDepth =
-                    impactDepthMap.get(currentPath);
+            int currentDepth = impactDepthMap.get(currentPath);
 
             List<DependencyEdge> dependentEdges =
-                    reverseGraph.getOrDefault(
-                            currentPath,
-                            List.of());
+                    reverseGraph.getOrDefault(currentPath, List.of());
 
             for (DependencyEdge edge : dependentEdges) {
 
-                String dependentPath =
-                        normalizePath(edge.getSource());
+                String dependentPath = normalizePath(edge.getSource());
 
                 if (impactDepthMap.containsKey(dependentPath)) {
                     continue;
@@ -102,9 +92,7 @@ public class ChangeImpactService {
 
                 int nextDepth = currentDepth + 1;
 
-                impactDepthMap.put(
-                        dependentPath,
-                        nextDepth);
+                impactDepthMap.put(dependentPath, nextDepth);
 
                 maximumImpactDepth = Math.max(
                         maximumImpactDepth,
@@ -114,8 +102,8 @@ public class ChangeImpactService {
             }
         }
 
-        List<ImpactFile> affectedFiles =
-                new ArrayList<>();
+        List<ImpactFile> affectedFiles = new ArrayList<>();
+        List<ImpactFile> affectedTestFiles = new ArrayList<>();
 
         int directDependencies = 0;
         int transitiveDependencies = 0;
@@ -145,13 +133,21 @@ public class ChangeImpactService {
                 transitiveDependencies++;
             }
 
-            affectedFiles.add(
-                    new ImpactFile(
-                            node.getFilePath(),
-                            node.getFileName(),
-                            node.getLanguage(),
-                            depth,
-                            impactType));
+            ImpactFile impactFile = new ImpactFile(
+                    node.getFilePath(),
+                    node.getFileName(),
+                    node.getLanguage(),
+                    depth,
+                    impactType);
+
+            boolean testFile = isTestFile(node.getFilePath());
+
+            impactFile.setTestFile(testFile);
+            affectedFiles.add(impactFile);
+
+            if (testFile) {
+                affectedTestFiles.add(impactFile);
+            }
         }
 
         affectedFiles.sort(
@@ -159,7 +155,25 @@ public class ChangeImpactService {
                         .comparingInt(ImpactFile::getImpactDepth)
                         .thenComparing(ImpactFile::getFilePath));
 
-        return new ChangeImpactResponse(
+        affectedTestFiles.sort(
+                Comparator
+                        .comparingInt(ImpactFile::getImpactDepth)
+                        .thenComparing(ImpactFile::getFilePath));
+
+        int riskScore = calculateRiskScore(
+                directDependencies,
+                transitiveDependencies,
+                maximumImpactDepth);
+
+        String riskLevel = calculateRiskLevel(riskScore);
+
+        List<String> recommendedActions = generateRecommendations(
+                riskLevel,
+                affectedFiles.size(),
+                affectedTestFiles.size(),
+                maximumImpactDepth);
+
+        ChangeImpactResponse response = new ChangeImpactResponse(
                 graph.getRepositoryId(),
                 graph.getRepositoryName(),
                 changedNode.getFilePath(),
@@ -169,6 +183,109 @@ public class ChangeImpactService {
                 transitiveDependencies,
                 maximumImpactDepth,
                 affectedFiles);
+
+        response.setRiskScore(riskScore);
+        response.setRiskLevel(riskLevel);
+        response.setTotalAffectedTestFiles(affectedTestFiles.size());
+        response.setAffectedTestFiles(affectedTestFiles);
+        response.setRecommendedActions(recommendedActions);
+
+        return response;
+    }
+
+    private int calculateRiskScore(
+            int directDependencies,
+            int transitiveDependencies,
+            int maximumImpactDepth) {
+
+        int score =
+                (directDependencies * 8)
+                + (transitiveDependencies * 5)
+                + (maximumImpactDepth * 10);
+
+        return Math.min(100, score);
+    }
+
+    private String calculateRiskLevel(int score) {
+
+        if (score <= 20) {
+            return "LOW";
+        }
+
+        if (score <= 45) {
+            return "MEDIUM";
+        }
+
+        if (score <= 70) {
+            return "HIGH";
+        }
+
+        return "CRITICAL";
+    }
+
+    private boolean isTestFile(String filePath) {
+
+        String normalized = filePath
+                .replace('\\', '/')
+                .toLowerCase();
+
+        String fileName = normalized.substring(
+                normalized.lastIndexOf('/') + 1);
+
+        return normalized.matches(
+                    ".*(^|/)(test|tests|__tests__|spec)(/|$).*")
+                || fileName.contains(".test.")
+                || fileName.contains(".spec.")
+                || fileName.endsWith("test.java")
+                || fileName.endsWith("tests.java")
+                || fileName.endsWith("test.py")
+                || fileName.endsWith("_test.py")
+                || fileName.endsWith("_test.go");
+    }
+
+    private List<String> generateRecommendations(
+            String riskLevel,
+            int totalAffectedFiles,
+            int totalAffectedTestFiles,
+            int maximumImpactDepth) {
+
+        List<String> actions = new ArrayList<>();
+
+        if (totalAffectedTestFiles > 0) {
+            actions.add(
+                    "Run the " + totalAffectedTestFiles
+                            + " identified affected test file(s).");
+        } else {
+            actions.add(
+                    "No affected test files were identified. Add or locate "
+                            + "tests covering the changed component.");
+        }
+
+        actions.add(
+                "Run unit tests for the changed file and its direct dependents.");
+
+        if (maximumImpactDepth >= 2) {
+            actions.add(
+                    "Run integration tests because the change has "
+                            + "transitive dependencies.");
+        }
+
+        if (riskLevel.equals("HIGH") || riskLevel.equals("CRITICAL")) {
+            actions.add(
+                    "Perform regression testing across the affected modules.");
+
+            actions.add(
+                    "Review dependent interfaces and shared functionality "
+                            + "before merging.");
+        }
+
+        if (totalAffectedFiles == 0) {
+            actions.add(
+                    "No dependent files were found. Verify whether the "
+                            + "changed file is an entry point or isolated module.");
+        }
+
+        return actions;
     }
 
     private String normalizePath(String path) {

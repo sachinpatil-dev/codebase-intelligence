@@ -3,3 +3,7 @@ tree-sitter==0.27.0
 tree-sitter-language-pack==2.0.0
 fastapi==0.165.2
 uvicorn==0.56.0
+
+pytest>=8.3,<10
+
+httpx2==2.18.1

@@ -301,6 +301,93 @@ class GitImpactServiceTest {
     }
 
     @Test
+    void shouldReportPerProductionFileTestImpactAndSharedTests()
+            throws IOException {
+
+        String firstProduction =
+                "src/main/java/com/example/FirstService.java";
+
+        String secondProduction =
+                "src/main/java/com/example/SecondService.java";
+
+        String uncoveredProduction =
+                "src/main/java/com/example/UncoveredService.java";
+
+        String firstTest =
+                "src/test/java/com/example/FirstServiceTest.java";
+
+        String sharedTest =
+                "src/test/java/com/example/SharedServiceTest.java";
+
+        GitImpactResponse response = analyze(
+                List.of(
+                        change("MODIFY", firstProduction, firstProduction),
+                        change("MODIFY", secondProduction, secondProduction),
+                        change("MODIFY", uncoveredProduction, uncoveredProduction)
+                ),
+                graph(
+                        List.of(
+                                node(firstProduction),
+                                node(secondProduction),
+                                node(uncoveredProduction),
+                                node(firstTest),
+                                node(sharedTest)
+                        ),
+                        List.of(
+                                edge(firstTest, firstProduction),
+                                edge(sharedTest, firstProduction),
+                                edge(sharedTest, secondProduction)
+                        )
+                )
+        );
+
+        assertEquals(3, response.totalChangedProductionFiles());
+        assertEquals(2, response.totalProductionFilesWithTests());
+        assertEquals(1, response.totalProductionFilesWithoutTests());
+        assertEquals(3, response.testCoverageImpacts().size());
+
+        var firstImpact = response.testCoverageImpacts().stream()
+                .filter(item -> item.productionFilePath().equals(firstProduction))
+                .findFirst()
+                .orElseThrow();
+
+        var secondImpact = response.testCoverageImpacts().stream()
+                .filter(item -> item.productionFilePath().equals(secondProduction))
+                .findFirst()
+                .orElseThrow();
+
+        var uncoveredImpact = response.testCoverageImpacts().stream()
+                .filter(item -> item.productionFilePath().equals(uncoveredProduction))
+                .findFirst()
+                .orElseThrow();
+
+        assertTrue(firstImpact.hasAffectedTests());
+        assertEquals(2, firstImpact.affectedTestFiles().size());
+
+        assertTrue(secondImpact.hasAffectedTests());
+        assertEquals(1, secondImpact.affectedTestFiles().size());
+        assertEquals(
+                sharedTest,
+                secondImpact.affectedTestFiles().get(0).getFilePath()
+        );
+
+        assertFalse(uncoveredImpact.hasAffectedTests());
+        assertTrue(uncoveredImpact.affectedTestFiles().isEmpty());
+
+        assertTrue(
+                firstImpact.affectedTestFiles().stream()
+                        .anyMatch(file -> file.getFilePath().equals(sharedTest))
+        );
+
+        assertTrue(
+                secondImpact.affectedTestFiles().stream()
+                        .anyMatch(file -> file.getFilePath().equals(sharedTest))
+        );
+
+        assertEquals(2, response.totalAffectedTestFiles());
+    }
+
+    @Test
     void shouldRecognizeAdditionalTestFileNamingConventions()
             throws IOException {
 

@@ -9,6 +9,9 @@ import {
   Activity,
   FileCode2,
   LoaderCircle,
+  FlaskConical,
+  FileWarning,
+  TestTube2,
 } from 'lucide-react'
 
 import {
@@ -26,6 +29,7 @@ import type {
   GitImpactResponse,
   GitFileChange,
   GitFileDiffResponse,
+  GitImpactFile,
 } from '../types/git'
 
 interface GitIntelligenceSectionProps {
@@ -49,6 +53,7 @@ export default function GitIntelligenceSection({
   const [loading, setLoading] = useState('')
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+
   const diffRequestId = useRef(0)
 
   const handleFetch = async () => {
@@ -132,6 +137,11 @@ export default function GitIntelligenceSection({
     if (!validateCommits()) return
 
     try {
+      diffRequestId.current++
+      setDiffLoading(false)
+      setSelectedChange(null)
+      setFileDiff(null)
+      setDiffError('')
       setLoading('impact')
       setImpact(null)
 
@@ -213,6 +223,16 @@ export default function GitIntelligenceSection({
     change: { oldPath: string | null; newPath: string | null },
   ) => change.newPath || change.oldPath || 'Unknown file'
 
+  const getSharedTestCount = (testFile: GitImpactFile) => {
+    return (
+      impact?.testCoverageImpacts.filter((entry) =>
+        entry.affectedTestFiles.some(
+          (test) => test.filePath === testFile.filePath,
+        ),
+      ).length ?? 0
+    )
+  }
+
   const metrics = comparison
     ? [
         { label: 'Changed Files', value: comparison.totalChangedFiles },
@@ -227,6 +247,7 @@ export default function GitIntelligenceSection({
 
   return (
     <section className="mt-5 space-y-4 rounded-xl border border-violet-400/20 bg-[#101827] p-5">
+      {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -235,9 +256,11 @@ export default function GitIntelligenceSection({
               Git Intelligence
             </h3>
           </div>
+
           <p className="mt-1 text-xs text-slate-500">
             Compare commits and evaluate the impact and risk of code changes.
           </p>
+
           <p className="mt-2 text-xs text-slate-400">{repositoryName}</p>
         </div>
 
@@ -254,6 +277,7 @@ export default function GitIntelligenceSection({
         </button>
       </div>
 
+      {/* Error */}
       {error && (
         <div className="flex items-start gap-2 rounded-lg border border-red-500/20 bg-red-500/[0.05] p-3 text-xs text-red-400">
           <AlertCircle size={15} className="mt-0.5 shrink-0" />
@@ -261,6 +285,7 @@ export default function GitIntelligenceSection({
         </div>
       )}
 
+      {/* Success */}
       {success && (
         <div className="flex items-start gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.05] p-3 text-xs text-emerald-400">
           <CheckCircle2 size={15} className="mt-0.5 shrink-0" />
@@ -268,14 +293,17 @@ export default function GitIntelligenceSection({
         </div>
       )}
 
+      {/* Fetch result */}
       {fetchResult && (
         <div className="rounded-lg border border-white/[0.07] bg-[#090f1b] p-4">
           <p className="text-xs font-semibold text-slate-300">
             Latest fetched remote commit
           </p>
+
           <p className="mt-2 break-all font-mono text-xs text-violet-300">
             {fetchResult.latestFetchedCommit}
           </p>
+
           <p className="mt-2 text-[11px] text-slate-500">
             Remote: {fetchResult.remote} · Branch: {fetchResult.branch} · Fetch
             depth: {fetchResult.requestedDepth}
@@ -283,11 +311,13 @@ export default function GitIntelligenceSection({
         </div>
       )}
 
+      {/* Commit inputs */}
       <div className="grid gap-3 md:grid-cols-2">
         <div>
           <label className="mb-2 block text-xs text-slate-400">
             Base Commit
           </label>
+
           <input
             value={baseCommit}
             onChange={(event) => setBaseCommit(event.target.value)}
@@ -300,6 +330,7 @@ export default function GitIntelligenceSection({
           <label className="mb-2 block text-xs text-slate-400">
             Head Commit
           </label>
+
           <input
             value={headCommit}
             onChange={(event) => setHeadCommit(event.target.value)}
@@ -309,6 +340,7 @@ export default function GitIntelligenceSection({
         </div>
       </div>
 
+      {/* Actions */}
       <div className="flex flex-wrap gap-2">
         <button
           onClick={() => void handleCompare()}
@@ -329,12 +361,14 @@ export default function GitIntelligenceSection({
         </button>
       </div>
 
+      {/* Comparison */}
       {comparison && (
         <div className="space-y-4 border-t border-white/[0.07] pt-5">
           <div>
             <h4 className="text-sm font-semibold text-white">
               Commit Comparison
             </h4>
+
             <p className="mt-1 break-all text-[10px] text-slate-500">
               {comparison.baseCommit} → {comparison.headCommit}
             </p>
@@ -347,6 +381,7 @@ export default function GitIntelligenceSection({
                 className="rounded-lg border border-white/[0.07] bg-[#090f1b] p-3"
               >
                 <p className="text-[11px] text-slate-500">{metric.label}</p>
+
                 <p className="mt-2 text-lg font-bold text-white">
                   {metric.value.toLocaleString()}
                 </p>
@@ -354,6 +389,7 @@ export default function GitIntelligenceSection({
             ))}
           </div>
 
+          {/* Changed files */}
           <div>
             <h4 className="mb-3 text-xs font-semibold text-slate-300">
               Changed Files ({comparison.changes.length})
@@ -374,10 +410,10 @@ export default function GitIntelligenceSection({
                       <th className="px-3 py-3">-</th>
                     </tr>
                   </thead>
+
                   <tbody className="divide-y divide-white/[0.06]">
                     {comparison.changes.map((change, index) => {
-                      const selected =
-                        selectedChange === change
+                      const selected = selectedChange === change
 
                       return (
                         <tr
@@ -398,10 +434,13 @@ export default function GitIntelligenceSection({
                               {getChangePath(change)}
                             </span>
                           </td>
+
                           <td className="px-3 py-3">{change.changeType}</td>
+
                           <td className="px-3 py-3 text-emerald-400">
                             +{change.additions}
                           </td>
+
                           <td className="px-3 py-3 text-red-400">
                             -{change.deletions}
                           </td>
@@ -412,17 +451,20 @@ export default function GitIntelligenceSection({
                 </table>
               )}
             </div>
+
             <p className="mt-2 text-[10px] text-slate-500">
               Select a changed file to inspect its code diff.
             </p>
           </div>
 
+          {/* Diff viewer */}
           {selectedChange && (
             <div className="space-y-3 border-t border-white/[0.07] pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold text-white">
                   File Diff Viewer
                 </h4>
+
                 <button
                   onClick={() => {
                     diffRequestId.current++
@@ -459,6 +501,15 @@ export default function GitIntelligenceSection({
         </div>
       )}
 
+      {/* Impact loading */}
+      {loading === 'impact' && (
+        <div className="flex items-center justify-center gap-2 rounded-lg border border-white/[0.07] bg-[#090f1b] p-6 text-xs text-violet-300">
+          <LoaderCircle size={16} className="animate-spin" />
+          Analyzing code changes and test dependencies...
+        </div>
+      )}
+
+      {/* Git change impact */}
       {impact && (
         <div className="space-y-5 border-t border-white/[0.07] pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -466,6 +517,7 @@ export default function GitIntelligenceSection({
               <h4 className="text-sm font-semibold text-white">
                 Git Change Impact Analysis
               </h4>
+
               <p className="mt-1 text-xs text-slate-500">
                 Impact assessment for the selected commit range.
               </p>
@@ -478,6 +530,7 @@ export default function GitIntelligenceSection({
             </span>
           </div>
 
+          {/* Impact metrics */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {[
               { label: 'Risk Score', value: `${impact.riskScore}/100` },
@@ -496,6 +549,7 @@ export default function GitIntelligenceSection({
                 className="rounded-lg border border-white/[0.07] bg-[#090f1b] p-3"
               >
                 <p className="text-[11px] text-slate-500">{metric.label}</p>
+
                 <p className="mt-2 text-lg font-bold text-white">
                   {metric.value}
                 </p>
@@ -503,6 +557,7 @@ export default function GitIntelligenceSection({
             ))}
           </div>
 
+          {/* Affected source files */}
           <div>
             <h4 className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-300">
               <Activity size={14} className="text-violet-400" />
@@ -524,6 +579,7 @@ export default function GitIntelligenceSection({
                       <th className="px-3 py-3">Depth</th>
                     </tr>
                   </thead>
+
                   <tbody className="divide-y divide-white/[0.06]">
                     {impact.affectedFiles.map((file) => (
                       <tr
@@ -533,6 +589,7 @@ export default function GitIntelligenceSection({
                         <td className="max-w-[300px] break-all px-3 py-3 font-mono text-[11px]">
                           {file.filePath}
                         </td>
+
                         <td className="px-3 py-3">{file.language}</td>
                         <td className="px-3 py-3">{file.impactType}</td>
                         <td className="px-3 py-3">{file.impactDepth}</td>
@@ -544,6 +601,7 @@ export default function GitIntelligenceSection({
             </div>
           </div>
 
+          {/* Affected test files */}
           <div>
             <h4 className="mb-3 text-xs font-semibold text-slate-300">
               Affected Test Files ({impact.affectedTestFiles.length})
@@ -563,6 +621,7 @@ export default function GitIntelligenceSection({
                     <p className="break-all font-mono text-xs text-slate-300">
                       {file.filePath}
                     </p>
+
                     <p className="mt-1 text-[10px] text-slate-500">
                       {file.language} · {file.impactType} · Depth {file.impactDepth}
                     </p>
@@ -572,6 +631,188 @@ export default function GitIntelligenceSection({
             )}
           </div>
 
+          {/* Test Impact Analysis */}
+          <div className="space-y-4 border-t border-white/[0.07] pt-5">
+            <div>
+              <h4 className="flex items-center gap-2 text-sm font-semibold text-white">
+                <FlaskConical size={16} className="text-violet-400" />
+                Test Impact Analysis
+              </h4>
+
+              <p className="mt-1 text-xs text-slate-500">
+                Dependency-based mapping of changed production files to their affected tests.
+              </p>
+            </div>
+
+            {/* Test impact summary */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-white/[0.07] bg-[#090f1b] p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] text-slate-500">
+                    Changed Production Files
+                  </p>
+                  <FileCode2 size={15} className="text-violet-400" />
+                </div>
+
+                <p className="mt-2 text-2xl font-bold text-white">
+                  {impact.totalChangedProductionFiles.toLocaleString()}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-white/[0.07] bg-[#090f1b] p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] text-slate-500">
+                    Files With Identified Tests
+                  </p>
+                  <TestTube2 size={15} className="text-emerald-400" />
+                </div>
+
+                <p className="mt-2 text-2xl font-bold text-emerald-400">
+                  {impact.totalProductionFilesWithTests.toLocaleString()}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-white/[0.07] bg-[#090f1b] p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] text-slate-500">
+                    Files Without Identified Tests
+                  </p>
+                  <FileWarning size={15} className="text-amber-400" />
+                </div>
+
+                <p className="mt-2 text-2xl font-bold text-amber-400">
+                  {impact.totalProductionFilesWithoutTests.toLocaleString()}
+                </p>
+              </div>
+            </div>
+
+            {/* Production file to test mapping */}
+            {impact.testCoverageImpacts.length === 0 ? (
+              <div className="rounded-lg border border-white/[0.07] bg-[#090f1b] p-5 text-center">
+                <FileWarning
+                  size={22}
+                  className="mx-auto mb-2 text-slate-500"
+                />
+
+                <p className="text-xs text-slate-400">
+                  No production-file test associations were identified for this commit range.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h5 className="text-xs font-semibold text-slate-300">
+                    Production File Test Mapping
+                  </h5>
+
+                  <span className="text-[10px] text-slate-500">
+                    {impact.testCoverageImpacts.length} files analyzed
+                  </span>
+                </div>
+
+                {impact.testCoverageImpacts.map((item) => (
+                  <div
+                    key={item.productionFilePath}
+                    className="rounded-lg border border-white/[0.07] bg-[#090f1b] p-4"
+                  >
+                    {/* Production file */}
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <FileCode2
+                            size={14}
+                            className="shrink-0 text-violet-400"
+                          />
+
+                          <p className="break-all font-mono text-xs font-semibold text-slate-200">
+                            {item.productionFilePath}
+                          </p>
+                        </div>
+
+                        <p className="mt-1 text-[10px] text-slate-500">
+                          {item.language} · Production file
+                        </p>
+                      </div>
+
+                      <span
+                        className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
+                          item.hasAffectedTests &&
+                          item.affectedTestFiles.length > 0
+                            ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
+                            : 'border-amber-500/20 bg-amber-500/10 text-amber-400'
+                        }`}
+                      >
+                        {item.hasAffectedTests &&
+                        item.affectedTestFiles.length > 0
+                          ? 'Tests identified'
+                          : 'No tests identified'}
+                      </span>
+                    </div>
+
+                    {/* Associated tests */}
+                    {item.affectedTestFiles.length === 0 ? (
+                      <div className="mt-3 rounded-md border border-amber-500/10 bg-amber-500/[0.04] p-3">
+                        <p className="text-[11px] text-amber-300">
+                          No affected test files were identified for this production file.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="mt-3 space-y-2">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                          Associated Test Files ({item.affectedTestFiles.length})
+                        </p>
+
+                        {item.affectedTestFiles.map((testFile) => {
+                          const sharedCount = getSharedTestCount(testFile)
+
+                          return (
+                            <div
+                              key={testFile.filePath}
+                              className="rounded-md border border-white/[0.06] bg-white/[0.02] p-3"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <TestTube2
+                                    size={13}
+                                    className="shrink-0 text-emerald-400"
+                                  />
+
+                                  <p className="break-all font-mono text-[11px] text-violet-300">
+                                    {testFile.filePath}
+                                  </p>
+                                </div>
+
+                                {sharedCount > 1 && (
+                                  <span className="rounded-full border border-violet-400/20 bg-violet-400/10 px-2 py-1 text-[9px] text-violet-300">
+                                    Shared test · {sharedCount} production files
+                                  </span>
+                                )}
+                              </div>
+
+                              <p className="mt-1 text-[10px] text-slate-500">
+                                {testFile.language} · {testFile.impactType} ·
+                                Impact depth {testFile.impactDepth}
+                              </p>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <p className="rounded-lg border border-violet-400/10 bg-violet-400/[0.03] p-3 text-[10px] leading-relaxed text-slate-400">
+              <strong className="text-violet-300">Important:</strong> These
+              results represent dependency-based test impact analysis. They
+              identify test files associated with changed production files.
+              They do not represent executed test results or actual code
+              coverage percentages.
+            </p>
+          </div>
+
+          {/* Recommended actions */}
           <div>
             <h4 className="mb-3 text-xs font-semibold text-slate-300">
               Recommended Actions

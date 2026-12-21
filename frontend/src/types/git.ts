@@ -40,6 +40,14 @@ export interface GitImpactFile {
   testFile: boolean
 }
 
+export interface TestCoverageImpact {
+  productionFilePath: string
+  productionFileName: string
+  language: string
+  hasAffectedTests: boolean
+  affectedTestFiles: GitImpactFile[]
+}
+
 export interface GitImpactResponse {
   repositoryId: string
   repositoryName: string
@@ -60,7 +68,12 @@ export interface GitImpactResponse {
   affectedFiles: GitImpactFile[]
   affectedTestFiles: GitImpactFile[]
   recommendedActions: string[]
+  totalChangedProductionFiles: number
+  totalProductionFilesWithTests: number
+  totalProductionFilesWithoutTests: number
+  testCoverageImpacts: TestCoverageImpact[]
 }
+
 export interface GitFileDiffResponse {
   repositoryId: string
   repositoryName: string

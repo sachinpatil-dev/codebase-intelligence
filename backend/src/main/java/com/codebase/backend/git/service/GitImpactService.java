@@ -8,6 +8,7 @@ import com.codebase.backend.analysis.service.DependencyGraphService;
 import com.codebase.backend.git.dto.GitComparisonResponse;
 import com.codebase.backend.git.dto.GitFileChange;
 import com.codebase.backend.git.dto.GitImpactResponse;
+import com.codebase.backend.git.dto.TestCoverageImpact;
 
 import org.springframework.stereotype.Service;
 
@@ -85,6 +86,12 @@ public class GitImpactService {
         Map<String, ImpactFile> affectedFileMap =
                 new LinkedHashMap<>();
 
+        Map<String, DependencyNode> changedProductionNodes =
+                new LinkedHashMap<>();
+
+        Map<String, Map<String, ImpactFile>> testCoverageMap =
+                new LinkedHashMap<>();
+
         int analyzedChangedFiles = 0;
         int unanalyzedChangedFiles = 0;
         int ignoredChangedFiles = 0;
@@ -122,6 +129,21 @@ public class GitImpactService {
 
             analyzedChangedFiles++;
 
+            boolean changedFileIsTest =
+                    isTestFile(changedNode.getFilePath());
+
+            if (!changedFileIsTest) {
+                changedProductionNodes.put(
+                        normalizedPath,
+                        changedNode
+                );
+
+                testCoverageMap.putIfAbsent(
+                        normalizedPath,
+                        new LinkedHashMap<>()
+                );
+            }
+
             Map<String, Integer> impactDepthMap =
                     findAffectedFiles(normalizedPath, reverseGraph);
 
@@ -152,6 +174,15 @@ public class GitImpactService {
 
                 impactFile.setTestFile(isTestFile(node.getFilePath()));
 
+                if (impactFile.isTestFile() && !changedFileIsTest) {
+                    testCoverageMap
+                            .computeIfAbsent(
+                                    normalizedPath,
+                                    key -> new LinkedHashMap<>()
+                            )
+                            .put(filePath, impactFile);
+                }
+
                 ImpactFile existing = affectedFileMap.get(filePath);
 
                 // Keep the shortest impact distance when multiple
@@ -177,6 +208,50 @@ public class GitImpactService {
                 affectedFiles.stream()
                         .filter(ImpactFile::isTestFile)
                         .toList();
+
+        List<TestCoverageImpact> testCoverageImpacts =
+                new ArrayList<>();
+
+        int productionFilesWithTests = 0;
+
+        for (Map.Entry<String, DependencyNode> entry :
+                changedProductionNodes.entrySet()) {
+
+            String productionPath = entry.getKey();
+            DependencyNode productionNode = entry.getValue();
+
+            List<ImpactFile> relatedTests = new ArrayList<>(
+                    testCoverageMap.getOrDefault(
+                            productionPath,
+                            Map.of()
+                    ).values()
+            );
+
+            relatedTests.sort(
+                    Comparator
+                            .comparingInt(ImpactFile::getImpactDepth)
+                            .thenComparing(ImpactFile::getFilePath)
+            );
+
+            boolean hasAffectedTests = !relatedTests.isEmpty();
+
+            if (hasAffectedTests) {
+                productionFilesWithTests++;
+            }
+
+            testCoverageImpacts.add(
+                    new TestCoverageImpact(
+                            productionNode.getFilePath(),
+                            productionNode.getFileName(),
+                            productionNode.getLanguage(),
+                            hasAffectedTests,
+                            relatedTests
+                    )
+            );
+        }
+
+        int productionFilesWithoutTests =
+                changedProductionNodes.size() - productionFilesWithTests;
 
         int directDependencies = 0;
         int transitiveDependencies = 0;
@@ -237,7 +312,11 @@ public class GitImpactService {
                 comparison.changes(),
                 affectedFiles,
                 affectedTestFiles,
-                recommendations
+                recommendations,
+                changedProductionNodes.size(),
+                productionFilesWithTests,
+                productionFilesWithoutTests,
+                testCoverageImpacts
         );
     }
 
